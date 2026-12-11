@@ -659,6 +659,19 @@ func (ee ExecutionEngine) Dispose() {
 	C.LLVMDisposeExecutionEngine(ee.C)
 }
 
+// NewExecutionEngineForModule creates an ExecutionEngine for m using LLVM's
+// default engine kind (MCJIT). Call LinkInMCJIT before this function. The
+// engine takes ownership of m, so m must not be disposed afterwards.
+func NewExecutionEngineForModule(m Module) (ExecutionEngine, error) {
+	var engine C.LLVMExecutionEngineRef
+	var outError *C.char
+	if C.LLVMCreateExecutionEngineForModule(&engine, m.C, &outError) != 0 {
+		defer C.LLVMDisposeMessage(outError)
+		return ExecutionEngine{}, errors.New(C.GoString(outError))
+	}
+	return ExecutionEngine{C: engine}, nil
+}
+
 func (ee ExecutionEngine) RunFunction(f Value, args []GenericValue) GenericValue {
 	var cArgs *C.LLVMGenericValueRef
 	if len(args) > 0 {
